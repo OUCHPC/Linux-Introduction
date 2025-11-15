@@ -1,0 +1,475 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{subfigure}
+\usepackage{fontspec}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+%\usetheme[progressbar=frametitle]{Madrid}
+\usetheme{metropolis}
+\definecolor{whalebluelight}{RGB}{0,191,255}
+\definecolor{whalebluenormal}{RGB}{113,221,255}
+\setbeamercolor{palette primary}{bg=whalebluenormal}
+\setbeamercolor{normal text}{fg=black}
+\usecolortheme[named=whalebluelight]{structure}
+\setsansfont{Latin Modern Sans}
+\setmonofont{Latin Modern Mono}
+\linespread{1.2}
+
+\lstset{
+    basicstyle = \ttfamily,
+    columns = fullflexible,
+}
+
+\title{Linux Introduction}
+\subtitle{Basic Operations in Linux}
+\date{\today}
+\author{Jingyu Sun, Xiaoyun Liu, Guangyu Wei}
+\institute{\small \emph{Ocean University of China, High Performance Computing Club \& Big Data Club, Qingdao 266100}}
+
+\begin{document}
+    \begin{frame}
+        \titlepage
+    \end{frame}
+
+    \section{Easily Start on Windows}
+    \begin{frame}{Easily Start on Windows}
+        If you're using Windows, you can still access a Linux environment through several methods below:
+        \begin{itemize}
+            \item \textbf{Windows Subsystem for Linux (WSL)}: A compatibility layer for running Linux binary executables natively on Windows 10 and later.
+            \item \textbf{Cygwin}: A large collection of GNU and Open Source tools that provide functionality similar to a Linux distribution on Windows.
+            \item \textbf{Security Shell (SSH) Clients}: Tools like PuTTY allow you to connect to remote Linux servers from Windows.
+        \end{itemize}
+        \vspace{0.5em}
+        \textbf{Notice}: In this workshop, we will introduce WSL and SSH. Or, if possible, use a native Linux environment for the best experience.
+    \end{frame}
+
+    \begin{frame}{Using WSL on Windows}
+        \begin{itemize}
+            \item \textbf{Installation}:
+            \begin{itemize}
+                \item Open PowerShell as Administrator and run: \texttt{wsl --install}
+                \item Restart your computer if prompted.
+                \item After reboot, set up your Linux distribution (e.g., Ubuntu) by creating a username and password.
+            \end{itemize}
+            \item \textbf{Launching WSL}:
+            \begin{itemize}
+                \item Open Command Prompt or PowerShell and type: \texttt{wsl} or launch the installed Linux distribution from the Start menu.
+                \item Also, it is easy to start WSL in VS Code. Just open VS Code, press \texttt{Ctrl+Shift+P}, and select \texttt{Remote-WSL: New Window}.
+            \end{itemize}
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{Installing SSH Clients on Windows}
+        \begin{itemize}
+            \item \textbf{PuTTY}:
+            \begin{itemize}
+                \item Download from the official website: \href{https://www.putty.org/}{https://www.putty.org/}
+                \item Install and launch PuTTY.
+                \item Enter the hostname or IP address of the remote Linux server and click "Open" to connect.
+            \end{itemize}
+        \end{itemize}
+        This tool is the smallest and most straightforward way to connect to remote Linux servers from Windows. In much more complicated scenarios, you may consider using \textbf{MobaXterm} or \textbf{XShell}.
+    \end{frame}
+
+% ---------------- Part 1 ----------------
+    \section{Command Line and IO Tools}
+
+    \begin{frame}{Core Navigation: Where Am I?}
+        Your prompt is your anchor in the filesystem. Knowing how to move around is the first step to mastery. Let's cover the essentials for orientation and movement.
+        \begin{itemize}
+            \item \texttt{pwd} (Print Working Directory): Shows your current location.
+            \item \texttt{ls} (List): Displays contents. Use \texttt{ls -l} for details (permissions, size), \texttt{ls -a} to see hidden "dotfiles," and \texttt{ls -h} for human-readable sizes.
+            \item \texttt{cd} (Change Directory): Moves you. \texttt{cd /path/to/dir} for absolute paths, \texttt{cd ../} to go up, and \texttt{cd -} to jump to your previous directory.
+        \end{itemize}
+        \vspace{0.3em}
+        \textbf{Good practices}: Use tab-completion heavily to avoid typos. Keep your terminal prompt configured to show your current path.
+    \end{frame}
+
+    \begin{frame}{File Manipulation: The Building Blocks}
+        Once you can navigate, you need to create, organize, and clean up files and directories. These commands are the basic tools for that.
+        \begin{itemize}
+            \item \texttt{cp source dest}: Copies a file. Use \texttt{cp -r} for directories.
+            \item \texttt{mv source dest}: Moves or renames a file/directory.
+            \item \texttt{rm file}: Removes a file. Use \texttt{rm -r} for directories. \textbf{Warning: there is no undo!}
+            \item \texttt{mkdir name}: Creates a directory. \texttt{mkdir -p a/b/c} creates parent directories as needed.
+            \item \texttt{touch file}: Creates an empty file or updates its timestamp.
+        \end{itemize}
+        \vspace{0.1em}
+        \textbf{Good practices}: Prefer descriptive names. Never run \texttt{rm -rf /} (understand what a command does before using \texttt{sudo}!).
+    \end{frame}
+
+    \begin{frame}[fragile]{Custom Aliases: The Basics}
+        An alias is a simple, direct substitution for a command. It's perfect for shortening long commands you type often.
+        \begin{itemize}
+            \item Define an alias: \texttt{alias ll='ls -AlFh --color=auto'}
+            \item Use it: Just type \texttt{ll}
+            \item To make it permanent, add the definition to your shell's startup file, like \texttt{\textasciitilde/.bashrc} or \texttt{\textasciitilde/.zshrc}.
+        \end{itemize}
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# ~/.bashrc
+# Always list in a detailed, human-readable format
+alias ll='ls -AlFh --color=auto'
+alias ..='cd ..'
+        \end{lstlisting}
+    \end{frame}
+    
+    \begin{frame}[fragile]{Shell Functions: Reusable Logic}
+        For more complex tasks, a shell function is better than an alias. It's a reusable block of code that can accept arguments and contain logic.
+        \begin{itemize}
+            \item Can take parameters (\texttt{\$1}, \texttt{\$2}, etc.).
+            \item Can have local variables.
+            \item Can contain multiple commands.
+        \end{itemize}
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# ~/.bashrc
+# Function to find a file by name in the current directory
+findit() {
+  find . -iname "*$1*"
+}
+        \end{lstlisting}
+        After adding to your \texttt{.bashrc}, apply changes with \texttt{source \textasciitilde/.bashrc}.
+    \end{frame}
+
+    \begin{frame}[fragile]{IO Redirection: Controlling the Flow}
+        Linux treats everything as a file, including hardware. Programs use standard streams to communicate, and you can redirect them.
+        \begin{itemize}
+            \item \textbf{stdin (0)}: Standard Input. Where a program reads from (default: keyboard).
+            \item \textbf{stdout (1)}: Standard Output. Where a program writes its main results (default: screen).
+            \item \textbf{stderr (2)}: Standard Error. Where a program writes errors (default: screen).
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}[fragile]{IO Redirection: Controlling the Flow}
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Overwrite output: command > file
+ls -l > listing.txt
+
+# Append output: command >> file
+date >> listing.txt
+
+# Feed file as input: command < file
+sort < unsorted_words.txt
+        \end{lstlisting}
+    \end{frame}
+    
+    \begin{frame}[fragile]{Redirecting Errors and Merging Streams}
+        Separating good output from errors is crucial for logging and debugging. Here's how to manage the error stream.
+        \begin{itemize}
+            \item Redirect \texttt{stderr} only: \texttt{find / -name "secret" 2> errors.log}
+            \item Silence a stream by sending it to \texttt{/dev/null}, the "black hole": \texttt{command 2> /dev/null}
+            \item Merge \texttt{stderr} into \texttt{stdout} to process them together: \texttt{command > all.log 2>\&1}
+            \item A modern shorthand for the above: \texttt{command \&> all.log}
+        \end{itemize}
+        \textbf{Tip}: Always inspect logs before deleting. Use \texttt{tail -f file.log} to watch a log file grow in real-time.
+    \end{frame}
+
+    \begin{frame}[fragile]{Pipes: Building Command Pipelines}
+        By chaining focused tools with pipes (\texttt{|}), you assemble powerful, reusable data-processing workflows without leaving the shell. The pipe sends the \texttt{stdout} of the left command to the \texttt{stdin} of the right command.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Concept: The output of `command1` becomes the input for `command2`
+command1 | command2
+
+# Example: Filter the output of `ls` to find a specific file
+ls -l /etc | grep 'ssh'
+        \end{lstlisting}
+        This is more efficient than saving to a temporary file, as data flows directly in memory.
+    \end{frame}
+    
+    \begin{frame}[fragile]{Practical Pipelines: Log Analysis}
+        Pipelines are the heart of command-line data analysis. Here, we find the top 5 IP addresses hitting a web server.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\scriptsize]
+# Command Chain Breakdown:
+# 1. cat access.log      - Read the log file to stdout
+# 2. cut -d ' ' -f 1     - Extract the first column (the IP)
+# 3. sort                - Group identical IPs together
+# 4. uniq -c             - Count consecutive identical lines
+# 5. sort -nr            - Sort numerically in reverse (highest count first)
+# 6. head -n 5           - Show only the top 5 lines
+
+cat access.log | cut -d ' ' -f 1 | sort | uniq -c | sort -nr | head -n 5
+    \end{lstlisting}
+    \textbf{Guideline}: Keep pipelines readable. For complex field processing, \texttt{awk} is often more powerful than \texttt{cut}.
+    \end{frame}
+
+% ---------------- Part 2 ----------------
+    \section{Processes and Permissions}
+
+    \begin{frame}[fragile]{Process Inspection: Static and Dynamic Views}
+        When a system slows down, knowing what's running is half the battle. \texttt{ps} gives a snapshot, while \texttt{top} provides a live dashboard.
+        \begin{itemize}
+            \item \texttt{ps aux}: BSD-style, shows all processes from all users.
+            \item \texttt{ps -ef}: System V style, also shows all processes but with different columns (e.g., parent PID).
+            \item \texttt{top} / \texttt{htop}: Dynamic, real-time view of CPU, memory, and load. \texttt{htop} is more user-friendly with color and mouse support.
+        \end{itemize}
+        \textbf{Load triage}: High CPU? In \texttt{top}, press Shift+P. High memory? Press Shift+M.
+    \end{frame}
+
+    \begin{frame}[fragile]{Finding and Signaling Processes}
+        For targeted actions, you need to find a process's ID (PID) first. These tools help you search and then signal them.
+        \begin{itemize}
+            \item \texttt{pgrep nginx}: Finds the PID of all processes with "nginx" in their name.
+            \item \texttt{pkill -f "heavy\_script.py"}: Finds and kills processes matching a full command line.
+            \item \texttt{kill <PID>}: Sends a signal (default: TERM) to a specific process ID.
+        \end{itemize}
+        A common pattern is to combine \texttt{ps} and \texttt{grep} to find a process, but be sure to filter out the \texttt{grep} command itself.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Find the python script, but exclude the grep process
+ps aux | grep "my_script.py" | grep -v "grep"
+        \end{lstlisting}
+    \end{frame}
+
+    \begin{frame}[fragile]{Job Control: Multitasking in the Shell}
+        Job control lets you pause, resume, and background tasks without needing a new terminal window. It's essential for managing long-running processes.
+        \begin{itemize}
+            \item Start in background: \texttt{long\_task \&}
+            \item Suspend foreground process: \texttt{Ctrl+Z}
+            \item List active jobs: \texttt{jobs}
+            \item Move suspended job to background: \texttt{bg \%1} (where 1 is the job ID)
+            \item Bring job to foreground: \texttt{fg \%1}
+            \item Keep job running after logout: \texttt{disown -h \%1}
+        \end{itemize}
+        \textbf{Note}: Use \texttt{nohup command \&} as a simpler way to run a process that ignores hangups and logs output to \texttt{nohup.out}.
+    \end{frame}
+
+    \begin{frame}[fragile]{Signals: Communicating with Processes}
+        Signals are software interrupts sent to a program to indicate that an important event has occurred. They are the primary way to manage process lifecycle.
+        \textbf{Most Common Signals}:
+        \begin{itemize}
+            \item \texttt{SIGTERM} (15): The "polite" request. The process is given time to shut down cleanly (e.g., save files). This is the default for \texttt{kill}.
+            \item \texttt{SIGKILL} (9): The "force quit". The kernel terminates the process immediately. It cannot be ignored or handled. Use as a last resort.
+            \item \texttt{SIGINT} (2): Interrupt. Sent when you press \texttt{Ctrl+C}.
+            \item \texttt{SIGHUP} (1): Hang Up. Originally for when a terminal disconnects. Daemons often use it to trigger a configuration reload.
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}[fragile]{Signals: Communicating with Processes}
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+kill -TERM 12345     # Graceful shutdown
+kill -KILL 12345     # Forcibly terminate
+killall -HUP nginx   # Reload nginx configuration
+        \end{lstlisting}
+    \end{frame}
+
+    \begin{frame}[fragile]{The Unix Permission Model: Concepts}
+        Permissions control who can \textbf{r}ead, \textbf{w}rite, or e\textbf{x}ecute a file. They are defined for three classes of users:
+        \begin{itemize}
+            \item \textbf{User (u)}: The owner of the file.
+            \item \textbf{Group (g)}: A group of users who share permissions.
+            \item \textbf{Others (o)}: Everyone else.
+        \end{itemize}
+        For directories, \texttt{x} means the ability to enter it (\texttt{cd}).
+    \end{frame}
+
+    \begin{frame}[fragile]{The Unix Permission Model: In Practice}
+        The \texttt{ls -l} command displays permissions as a 10-character string.
+        \begin{center}
+        \texttt{-rwxrw-r--}
+        \end{center}
+        \begin{itemize}
+            \item The first character indicates type (\texttt{-} for file, \texttt{d} for directory).
+            \item The next three (\texttt{rwx}) are for the \textbf{owner}.
+            \item The middle three (\texttt{rw-}) are for the \textbf{group}.
+            \item The last three (\texttt{r--}) are for \textbf{everyone else}.
+        \end{itemize}
+    \end{frame}
+    
+    \begin{frame}[fragile]{Changing Permissions: chmod and chown}
+        You can modify permissions using symbolic or numeric modes.
+        \begin{itemize}
+            \item \textbf{Symbolic (who, what, action)}: \texttt{chmod u+x,g-w,o=r script.sh} (User add execute, Group remove write, Others set to read).
+            \item \textbf{Numeric (octal)}: Based on r=4, w=2, x=1. Add them up for each user class.
+            \begin{itemize}
+                \item \texttt{7} = rwx (4+2+1)
+                \item \texttt{6} = rw- (4+2+0)
+                \item \texttt{5} = r-x (4+0+1)
+            \end{itemize}
+            So, \texttt{chmod 755 script.sh} means owner gets rwx, group and others get r-x.
+        \end{itemize}
+        Use \texttt{chown user:group file} to change ownership. Use \texttt{sudo} to run commands with root privileges.
+    \end{frame}
+
+% ---------------- Part 3 ----------------
+    \section{Scripting and Text Processing}
+
+    \begin{frame}[fragile]{Finding Files with \texttt{find}}
+        On large systems, searching precisely saves minutes or hours. \texttt{find} is a powerful tool that recursively searches a directory hierarchy based on a wide range of criteria.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\scriptsize]
+find . -iname "report*.pdf" # Find by name (case-insensitive)
+find /etc -type f -name "*.conf" # Find by type: f=file, d=directory, l=symlink
+find /var/log -name "*.log" -mtime -7 # Find by time (modified in last 7 days)
+find /home -type f -size +100M # Find by size (larger than 100MB)
+    \end{lstlisting}
+    \textbf{Optimization}: Always provide a starting path. The narrower the path, the faster the search.
+    \end{frame}
+
+    \begin{frame}[fragile]{Executing Commands with \texttt{find}}
+        Once you've found files, you often want to act on them. \texttt{find} has built-in ways to do this safely.
+        \begin{itemize}
+            \item \texttt{-exec}: Executes a command for each file found. The \texttt{\{\}} is a placeholder for the filename. It must be terminated with \texttt{\;}.
+            \item \texttt{-ok}: Same as \texttt{-exec}, but prompts for confirmation before each execution.
+        \end{itemize}
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Securely remove all temporary files
+find . -name "*.tmp" -type f -exec rm -v {} \;
+
+# Interactively delete old backups
+find /backups -name "*.gz" -mtime +90 -ok rm {} \;
+        \end{lstlisting}
+        For bulk operations, combining \texttt{find} with \texttt{xargs} is often more efficient.
+    \end{frame}
+
+    \begin{frame}[fragile]{Bulk Operations with \texttt{xargs}}
+        When a command doesn’t read from stdin, \texttt{xargs} builds and executes command lines from standard input. It's perfect for acting on a list of files.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Simple case: remove all .tmp files
+ls *.tmp | xargs rm
+
+# Problem: Fails if filenames contain spaces.
+# Solution: Use null-terminated strings.
+find . -name "*.tmp" -print0 | xargs -0 rm -v
+        \end{lstlisting}
+        \texttt{xargs} can also run jobs in parallel to speed things up.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Compress all log files using 4 parallel processes
+ls *.log | xargs -n1 -P4 gzip
+        \end{lstlisting}
+    \end{frame}
+
+    \begin{frame}[fragile]{Text Substitution with \texttt{sed}}
+        \texttt{sed} (Stream Editor) performs text transformations on an input stream. It's most famous for search-and-replace.
+        The basic syntax is \texttt{s/pattern/replacement/flags}.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Replace the first occurrence of 'error' on each line
+sed 's/error/warning/' file.txt
+# Replace ALL occurrences ('g' for global)
+sed 's/error/warning/g' file.txt
+# Edit in-place, creating a .bak backup file first
+sed -i.bak 's/DEBUG/INFO/' app.conf
+        \end{lstlisting}
+        \textbf{Note}: By default, \texttt{sed} uses Basic Regular Expressions. Use the \texttt{-E} flag for modern, Extended Regular Expressions.
+    \end{frame}
+
+    \begin{frame}[fragile]{Shell Script Fundamentals}
+        A script is just a plain text file with commands that automates a task.
+        \begin{itemize}
+            \item \textbf{Shebang (\texttt{\#!/bin/bash})}: The first line, tells the OS which interpreter to use.
+            \item \textbf{Variables}: Store data. \texttt{GREETING="Hello"}, reference with \texttt{\$GREETING}.
+            \item \textbf{Positional Parameters}: Access arguments passed to the script via \texttt{\$1}, \texttt{\$2}, etc. \texttt{\$0} is the script name.
+            \item \textbf{Executable Permission}: Make your script runnable with \texttt{chmod +x my\_script.sh}.
+        \end{itemize}
+        Always quote your variables (\texttt{"\$VAR"}) to prevent issues with spaces.
+    \end{frame}
+    
+    \begin{frame}[fragile]{A Robust Backup Script: Code}
+        This simple script creates a backup of a given file, but with important safety checks.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\scriptsize]
+#!/bin/bash
+# A script to create a .bak copy of a file.
+# Exit immediately if a command exits with a non-zero status.
+set -euo pipefail
+# Check if an argument was provided.
+if [ -z "${1:-}" ]; then
+  # Print usage message to stderr
+  echo "Usage: $0 <file_to_back_up>" >&2
+  exit 1
+fi
+# Use -- to signal end of options, in case filename starts with -
+cp -- "$1" "$1.bak"
+echo "Backup created: $1.bak"
+        \end{lstlisting}
+    \end{frame}
+
+    \begin{frame}[fragile]{A Robust Backup Script: Explanation}
+        \begin{itemize}
+            \item \texttt{set -euo pipefail}: A best-practice "strict mode".
+            \begin{itemize}
+                \item \texttt{-e}: Exit immediately if a command fails.
+                \item \texttt{-u}: Treat unset variables as an error.
+                \item \texttt{-o pipefail}: A pipeline's exit code is the rightmost command to exit with a non-zero status.
+            \end{itemize}
+            \item \texttt{if [ -z "\${1:-}" ]}: Safely checks if the first argument (\texttt{\$1}) is empty.
+            \item \texttt{echo ... >\&2}: Redirects the error message to standard error.
+            \item \texttt{cp -- "\$1"}: The \texttt{--} prevents misinterpretation if the filename starts with a dash. Quoting \texttt{"\$1"} handles spaces in names.
+        \end{itemize}
+    \end{frame}
+
+% ---------------- Part 4 ----------------
+    \section{Additional Topics}
+
+    \begin{frame}[fragile]{Version Control with Git: The Basics}
+        Git is a distributed version control system that tracks changes to your code. It's your safety net and collaboration backbone.
+        \textbf{The Core Workflow}:
+        \begin{itemize}
+            \item \texttt{git add <file>}: Stage changes, preparing them for a commit.
+            \item \texttt{git commit -m "Message"}: Save the staged changes as a snapshot with a descriptive message.
+            \item \texttt{git status}: Check the state of your working directory and staging area.
+            \item \texttt{git log}: View the history of commits.
+        \end{itemize}
+        \textbf{Practice}: Commit early and often. Write meaningful messages.
+    \end{frame}
+
+    \begin{frame}[fragile]{Working with Text: \texttt{grep} and \texttt{awk}}
+        \texttt{grep} finds lines containing a pattern, while \texttt{awk} is a powerful language for processing columns of data.
+        \begin{itemize}
+            \item \texttt{grep -i 'error' app.log}: Find 'error', case-insensitive.
+            \item \texttt{grep -v 'debug' app.log}: Show all lines that \textit{don't} contain 'debug'.
+            \item \texttt{grep -E 'WARN|ERROR' app.log}: Use extended regex to find lines with either WARN or ERROR.
+            \item \texttt{awk '\{print \$1, \$3\}' data.txt}: Print the first and third columns of a file.
+        \end{itemize}
+        Combine them to build powerful, readable data pipelines.
+    \end{frame}
+
+    \begin{frame}[fragile]{Remote Access: \texttt{ssh}}
+        Secure Shell (\texttt{ssh}) allows you to log into and execute commands on a remote machine securely.
+        \begin{itemize}
+            \item \textbf{Login}: \texttt{ssh user@server.example.com}
+            \item \textbf{Configuration}: Use \texttt{\textasciitilde/.ssh/config} to create shortcuts for hosts you access frequently.
+            \item \textbf{Key-based Authentication}: Use \texttt{ssh-keygen} to create a key pair for passwordless logins. It's more secure and convenient.
+        \end{itemize}
+        This is the foundation for managing remote servers.
+    \end{frame}
+    
+    \begin{frame}[fragile]{Remote File Transfer: \texttt{scp} and \texttt{rsync}}
+        \texttt{scp} (Secure Copy) uses SSH to transfer files.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Copy a local file to a remote server
+scp report.txt user@server.example.com:/home/user/
+
+# Copy a directory recursively from remote to local
+scp -r user@server.example.com:/var/log .
+        \end{lstlisting}
+        \textbf{Tip}: For large or repeated transfers, \texttt{rsync} is more efficient as it only transfers differences.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Sync a local directory to a remote one
+rsync -avz --progress ./local_dir/ user@server:/remote_dir/
+        \end{lstlisting}
+    \end{frame}
+
+    \begin{frame}{Summary}
+        We've deepened our understanding of the Linux command line, covering the "why" behind the "what."
+        \begin{itemize}
+            \item \textbf{Master the fundamentals}: Solid navigation, file manipulation, and job control are essential.
+            \item \textbf{Embrace pipelines}: Chain simple tools to perform complex tasks.
+            \item \textbf{Automate everything}: Use scripts to make your work repeatable and reliable.
+            \item \textbf{Permissions matter}: Understand the security model to protect your work.
+            \item \textbf{Practice deliberately}: The command line is a skill that grows with use.
+        \end{itemize}
+    \vspace{0.5em}
+    \textbf{Next steps}: Practice these commands on a sandbox VM. Convert frequent pipelines into scripts. Explore \texttt{man} pages.
+    \end{frame}
+
+    \begin{frame}{Resources}
+        \small
+        \begin{itemize}
+            \item \href{https://www.gnu.org/software/coreutils/manual/}{GNU Coreutils Manual}
+            \item \href{https://tldp.org/LDP/abs/html/}{Advanced Bash-Scripting Guide}
+            \item \href{https://explainshell.com/}{ExplainShell} for command breakdowns
+            \item \href{https://cheat.sh}{cheat.sh} quick command cheatsheets
+        \end{itemize}
+    \end{frame}
+
+\end{document}

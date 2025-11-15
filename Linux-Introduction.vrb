@@ -1,0 +1,14 @@
+\frametitle{Remote File Transfer: \texttt {scp} and \texttt {rsync}}
+\texttt{scp} (Secure Copy) uses SSH to transfer files.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Copy a local file to a remote server
+scp report.txt user@server.example.com:/home/user/
+
+# Copy a directory recursively from remote to local
+scp -r user@server.example.com:/var/log .
+        \end{lstlisting}
+        \textbf{Tip}: For large or repeated transfers, \texttt{rsync} is more efficient as it only transfers differences.
+        \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small]
+# Sync a local directory to a remote one
+rsync -avz --progress ./local_dir/ user@server:/remote_dir/
+        \end{lstlisting}
